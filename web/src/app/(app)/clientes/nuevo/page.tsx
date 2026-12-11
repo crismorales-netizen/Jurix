@@ -43,6 +43,7 @@ export default async function NuevoCliente({ searchParams }: PageProps<"/cliente
               <Campo etiqueta="Número" nombre="numero_documento" />
               <Campo etiqueta="Complemento" nombre="complemento" ayuda="Solo si el CI lo tiene" />
               <Selector etiqueta="Expedido en" nombre="expedido_departamento_id" opciones={deptos} vacio="—" />
+              <Campo etiqueta="CI vence el" nombre="documento_vence_en" type="date" />
               <Campo etiqueta="Fecha de nacimiento" nombre="fecha_nacimiento" type="date" />
               <Selector
                 etiqueta="Estado civil"
@@ -70,7 +71,7 @@ export default async function NuevoCliente({ searchParams }: PageProps<"/cliente
           </div>
         </Tarjeta>
         <div className="flex gap-2">
-          <Boton type="submit">Guardar cliente</Boton>
+          <Boton type="submit">Guardar y abrir kárdex</Boton>
           <Link href="/clientes" className="px-4 py-2 text-sm text-slate-600">Cancelar</Link>
         </div>
       </form>

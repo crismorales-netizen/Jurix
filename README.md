@@ -10,7 +10,9 @@ Este repositorio contiene las **fases 0 y 1** de la hoja de ruta del MVP:
 - **Cuentas y roles**: un usuario puede pertenecer a varios estudios con distinto rol
   (administrador, socio, abogado, asistente, contador, notario).
 - **Auditoría** automática de toda alta, cambio o baja.
-- **Clientes**: personas naturales (CI, complemento, expedido) y jurídicas (NIT, matrícula SEPREC).
+- **Clientes**: personas naturales (CI, complemento, expedido) y jurídicas (NIT, matrícula SEPREC),
+  con **kárdex**: foto, vencimiento del CI y documentos propios (copia del CI, NIT, poderes…)
+  en un bucket privado de Supabase Storage separado por estudio.
 - **Expedientes**: código interno correlativo, NUREJ, número de caso fiscal, juzgado, etapa
   procesal, partes, equipo, línea de tiempo de actuaciones, notas privadas y expedientes reservados.
 
