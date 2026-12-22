@@ -33,8 +33,12 @@ select prueba.afirmar((select count(*) = 1 from public.invitaciones where acepta
   'la administradora ve las invitaciones pendientes');
 
 reset role;
-insert into auth.users (id, email, raw_user_meta_data) values
-  ('00000000-0000-0000-0000-00000000000f', 'fer@a.bo', '{"nombre_completo":"Fer Vargas"}');
+insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-00000000000f', 'fer@a.bo', null, '{"nombre_completo":"Fer Vargas"}');
+select prueba.afirmar(
+  (select count(*) = 0 from public.membresias where usuario_id = '00000000-0000-0000-0000-00000000000f'),
+  'sin confirmar el email, el invitado no entra al estudio');
+update auth.users set email_confirmed_at = now() where id = '00000000-0000-0000-0000-00000000000f';
 select prueba.afirmar(
   (select rol = 'abogado' and matricula_rpa = 'RPA-1234' from public.membresias
    where usuario_id = '00000000-0000-0000-0000-00000000000f' and estudio_id = :'estudio_a'),
