@@ -16,6 +16,10 @@ Este repositorio contiene las **fases 0 y 1** de la hoja de ruta del MVP:
 - **Expedientes**: código interno correlativo, NUREJ, número de caso fiscal, juzgado, etapa
   procesal, partes, equipo, línea de tiempo de actuaciones, notas privadas y expedientes reservados.
 
+- **Gestión de la firma**: alta de abogados por invitación (se unen al registrarse con ese
+  email), uno o varios abogados por caso, visibilidad configurable por bufete (por defecto cada
+  abogado ve solo sus casos y la gerencia ve todo) y panel de **avances** por abogado.
+
 ## Stack
 
 | Capa | Tecnología |
