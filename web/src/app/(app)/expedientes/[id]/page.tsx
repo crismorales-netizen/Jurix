@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Consultas, type Consulta } from "@/components/consultas";
+import { DocumentosCaso, VisibilidadCliente } from "@/components/documentos-caso";
 import { Notas, type Nota } from "@/components/notas";
 import { Aviso, Boton, Campo, Dato, Insignia, Selector, Tarjeta, Titulo } from "@/components/ui";
 import { ESTADOS_EXPEDIENTE, MATERIAS, ROLES_CLIENTE, ROLES_PARTE, TIPOS_ACTUACION, etiqueta, fecha } from "@/lib/catalogos";
+import { documentosDeCaso } from "@/lib/documentos";
 import { obtenerContexto } from "@/lib/sesion";
 import {
   actualizarEstado,
@@ -14,6 +17,14 @@ import {
   quitarDelEquipo,
   quitarParte,
 } from "../actions";
+import {
+  cambiarVisibilidadActuacion,
+  cambiarVisibilidadDocumento,
+  cerrarConsulta,
+  quitarDocumentoExpediente,
+  responderConsulta,
+  subirDocumentoExpediente,
+} from "../portal-actions";
 
 type Parte = {
   id: string;
@@ -38,7 +49,7 @@ export default async function DetalleExpediente({ params, searchParams }: PagePr
     .maybeSingle();
   if (!exp) notFound();
 
-  const [{ data: partes }, { data: actuaciones }, { data: notas }, { data: etapas }, { data: personas }, { data: equipo }, { data: miembros }] =
+  const [{ data: partes }, { data: actuaciones }, { data: notas }, { data: etapas }, { data: personas }, { data: equipo }, { data: miembros }, { data: consultas }, documentos] =
     await Promise.all([
       supabase
         .from("expediente_partes")
@@ -48,7 +59,7 @@ export default async function DetalleExpediente({ params, searchParams }: PagePr
         .order("creado_en"),
       supabase
         .from("actuaciones")
-        .select("id, tipo, fecha, descripcion, fecha_notificacion, creado_en, autor:perfiles!creado_por(nombre_completo, email)")
+        .select("id, tipo, fecha, descripcion, fecha_notificacion, visible_cliente, creado_en, autor:perfiles!creado_por(nombre_completo, email)")
         .eq("expediente_id", id)
         .is("eliminado_en", null)
         .order("fecha", { ascending: false })
@@ -63,6 +74,8 @@ export default async function DetalleExpediente({ params, searchParams }: PagePr
       supabase.from("personas").select("id, nombre_mostrar").eq("estudio_id", estudio.id).is("eliminado_en", null).order("nombre_mostrar").limit(500),
       supabase.from("expediente_equipo").select("id, rol, perfiles!expediente_equipo_usuario_id_fkey(nombre_completo, email)").eq("expediente_id", id),
       supabase.from("membresias").select("usuario_id, perfiles!membresias_usuario_id_fkey!inner(nombre_completo, email)").eq("estudio_id", estudio.id).eq("activo", true),
+      supabase.rpc("consultas_de_expediente", { p_expediente_id: id }),
+      documentosDeCaso(supabase, id),
     ]);
 
   const cliente = exp.clientes as unknown as { id: string; personas: { nombre_mostrar: string } };
@@ -131,7 +144,9 @@ export default async function DetalleExpediente({ params, searchParams }: PagePr
                 <Selector etiqueta="Tipo" nombre="tipo" opciones={TIPOS_ACTUACION} />
                 <Campo etiqueta="Fecha" nombre="fecha" type="date" />
                 <Campo etiqueta="Notificado el" nombre="fecha_notificacion" type="date" />
-                <div />
+                <label className="flex items-center gap-2 pb-2 text-xs text-slate-600">
+                  <input type="checkbox" name="visible_cliente" defaultChecked /> Visible para el cliente
+                </label>
                 <div className="col-span-3"><Campo etiqueta="Descripción" nombre="descripcion" requerido placeholder="Decreto que admite la demanda…" /></div>
                 <Boton type="submit">Registrar</Boton>
               </form>
@@ -147,12 +162,43 @@ export default async function DetalleExpediente({ params, searchParams }: PagePr
                       {a.fecha_notificacion && <> · notificado {fecha(a.fecha_notificacion)}</>}
                     </div>
                     <p className="mt-1 text-sm text-slate-800">{a.descripcion}</p>
-                    {autor && <div className="text-xs text-slate-400">{nombre(autor)}</div>}
+                    <div className="flex items-center gap-2 text-xs text-slate-400">
+                      {autor && <span>{nombre(autor)}</span>}
+                      <VisibilidadCliente
+                        expedienteId={id}
+                        campo="actuacion_id"
+                        valor={a.id}
+                        visible={a.visible_cliente}
+                        accion={cambiarVisibilidadActuacion}
+                        puedeEditar={puedeEditar}
+                      />
+                    </div>
                   </li>
                 );
               })}
               {(actuaciones ?? []).length === 0 && <li className="ml-4 text-sm text-slate-500">Sin actuaciones registradas.</li>}
             </ol>
+          </Tarjeta>
+
+          <Tarjeta titulo="Consultas del cliente">
+            <Consultas
+              consultas={(consultas ?? []) as Consulta[]}
+              lado="estudio"
+              expedienteId={id}
+              responder={puedeEditar ? responderConsulta : undefined}
+              cerrar={puedeEditar ? cerrarConsulta : undefined}
+            />
+          </Tarjeta>
+
+          <Tarjeta titulo="Documentos del caso">
+            <DocumentosCaso
+              documentos={documentos}
+              lado="estudio"
+              expedienteId={id}
+              subir={puedeEditar ? subirDocumentoExpediente : undefined}
+              quitar={puedeEditar ? quitarDocumentoExpediente : undefined}
+              cambiarVisibilidad={cambiarVisibilidadDocumento}
+            />
           </Tarjeta>
         </div>
 

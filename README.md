@@ -20,6 +20,10 @@ Este repositorio contiene las **fases 0 y 1** de la hoja de ruta del MVP:
   email), uno o varios abogados por caso, visibilidad configurable por bufete (por defecto cada
   abogado ve solo sus casos y la gerencia ve todo) y panel de **avances** por abogado.
 
+- **Portal del cliente** (`/portal`): el cliente entra con su propia cuenta mediante un enlace de
+  invitación, ve todos sus casos, hace consultas a sus abogados y carga documentos. El estudio
+  responde en `/consultas` y decide qué actuaciones y documentos comparte.
+
 ## Stack
 
 | Capa | Tecnología |
@@ -66,6 +70,10 @@ socios, y que la auditoría registra cada cambio.
 
 ## Decisiones y pendientes
 
+- El cliente no es miembro del estudio y no lee sus tablas: el portal usa funciones que devuelven
+  solo columnas permitidas (`portal_mis_casos`, `portal_actuaciones`, `consultas_de_expediente`).
+- La invitación al portal exige el enlace y que el email confirmado de la cuenta sea el invitado.
+  En Supabase deben estar activas la confirmación de email y la URL `/auth/confirm` como redirección.
 - Las claves foráneas entre tablas de negocio son compuestas `(estudio_id, id)`: una fila
   nunca puede apuntar a otra de otro estudio, aunque falle el código.
 - No hay borrado físico desde la app: se usa `eliminado_en` (borrado lógico).
@@ -73,4 +81,4 @@ socios, y que la auditoría registra cada cambio.
   Órgano Judicial y del Ministerio Público.
 - Las etapas procesales base deben validarse con abogados bolivianos.
 - Pendiente para siguientes iteraciones: invitaciones por email, edición de clientes y
-  expedientes, portal del cliente, motor de plazos (fase 2).
+  expedientes, avisos por email de consultas nuevas, motor de plazos (fase 2).

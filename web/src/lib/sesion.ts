@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { crearClienteServidor } from "./supabase/server";
@@ -21,6 +22,12 @@ export async function requerirUsuario() {
   return { supabase, usuarioId: sub as string, email: (data?.claims?.email as string) ?? "" };
 }
 
+/** ¿La cuenta fue vinculada como cliente de algún estudio? */
+export async function tieneAccesoPortal(supabase: SupabaseClient, usuarioId: string): Promise<boolean> {
+  const { data } = await supabase.from("portal_accesos").select("id").eq("usuario_id", usuarioId).limit(1);
+  return (data ?? []).length > 0;
+}
+
 /**
  * Contexto de trabajo: usuario, estudios a los que pertenece y estudio activo
  * (elegido por cookie). Sin estudios, lleva al alta del primer estudio.
@@ -38,7 +45,10 @@ export async function obtenerContexto() {
     const e = f.estudios as unknown as { id: string; razon_social: string };
     return { id: e.id, razon_social: e.razon_social, rol: f.rol as Rol };
   });
-  if (estudios.length === 0) redirect("/onboarding");
+  if (estudios.length === 0) {
+    // Un cliente no es miembro de ningún estudio: su lugar es el portal.
+    redirect((await tieneAccesoPortal(base.supabase, base.usuarioId)) ? "/portal" : "/onboarding");
+  }
 
   const elegido = (await cookies()).get(COOKIE_ESTUDIO)?.value;
   const estudio = estudios.find((e) => e.id === elegido) ?? estudios[0];

@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { crearClienteServidor } from "@/lib/supabase/server";
+import { consumirInvitacion } from "@/lib/invitacion-cookie";
 import { texto, volverConError } from "@/lib/sesion";
 
 export async function iniciarSesion(form: FormData) {
@@ -13,7 +14,7 @@ export async function iniciarSesion(form: FormData) {
   const supabase = await crearClienteServidor();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) volverConError("/login", "Email o contraseña incorrectos.");
-  redirect("/expedientes");
+  redirect((await consumirInvitacion()) ?? "/expedientes");
 }
 
 export async function registrarse(form: FormData) {
@@ -35,7 +36,7 @@ export async function registrarse(form: FormData) {
   });
   if (error) volverConError("/login?modo=registro", error.message);
   if (!data.session) redirect("/login?aviso=confirma");
-  redirect("/onboarding");
+  redirect((await consumirInvitacion()) ?? "/onboarding");
 }
 
 export async function cerrarSesion() {

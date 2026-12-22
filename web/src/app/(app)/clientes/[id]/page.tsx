@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AccesoPortal } from "@/components/acceso-portal";
 import { Kardex, type DocumentoKardex } from "@/components/kardex";
 import { Notas, type Nota } from "@/components/notas";
 import { Aviso, Dato, EnlaceBoton, Insignia, Tarjeta, Titulo } from "@/components/ui";
@@ -24,7 +25,7 @@ export default async function DetalleCliente({ params, searchParams }: PageProps
   if (!cliente) notFound();
   const p = cliente.personas;
 
-  const [{ data: expedientes }, { data: notas }, { data: docs }] = await Promise.all([
+  const [{ data: expedientes }, { data: notas }, { data: docs }, { data: accesos }] = await Promise.all([
     supabase
       .from("expedientes")
       .select("id, codigo_interno, titulo, materia, estado, nurej")
@@ -43,6 +44,12 @@ export default async function DetalleCliente({ params, searchParams }: PageProps
       .eq("cliente_id", id)
       .is("eliminado_en", null)
       .order("creado_en", { ascending: false }),
+    supabase
+      .from("portal_accesos")
+      .select("id, email, expira_en, aceptado_en")
+      .eq("cliente_id", id)
+      .is("revocado_en", null)
+      .order("creado_en"),
   ]);
 
   // URLs firmadas de 10 minutos: el bucket es privado.
@@ -120,12 +127,15 @@ export default async function DetalleCliente({ params, searchParams }: PageProps
             </ul>
           </Tarjeta>
         </div>
+        <div className="space-y-6">
+        <AccesoPortal clienteId={id} emailCliente={p.email} accesos={accesos ?? []} puedeEditar={puedeEditar} />
         <Notas
           notas={(notas ?? []) as unknown as Nota[]}
           accion={agregarNotaCliente}
           campoOculto={{ nombre: "cliente_id", valor: id }}
           puedeEditar={puedeEditar}
         />
+        </div>
       </div>
     </div>
   );

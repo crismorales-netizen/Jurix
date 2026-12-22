@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { COOKIE_INVITACION, rutaDeInvitacion } from "@/lib/invitacion";
 
 const RUTAS_PUBLICAS = ["/login", "/auth"];
 
@@ -34,7 +35,20 @@ export async function proxy(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";
-    return NextResponse.redirect(url);
+    // Quien abre una invitación al portal vuelve a ella después de ingresar o registrarse.
+    const invitacion = rutaDeInvitacion(ruta);
+    if (invitacion) url.searchParams.set("modo", "registro");
+    const redireccion = NextResponse.redirect(url);
+    if (invitacion) {
+      redireccion.cookies.set(COOKIE_INVITACION, invitacion, {
+        path: "/",
+        httpOnly: true,
+        sameSite: "lax",
+        secure: request.nextUrl.protocol === "https:",
+        maxAge: 60 * 60 * 24,
+      });
+    }
+    return redireccion;
   }
   return respuesta;
 }

@@ -2,8 +2,9 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { cerrarSesion } from "@/app/login/actions";
 import { cambiarEstudio } from "@/app/estudio/actions";
+import { Insignia } from "@/components/ui";
 import { ROLES_MIEMBRO, etiqueta } from "@/lib/catalogos";
-import { obtenerContexto } from "@/lib/sesion";
+import { obtenerContexto, tieneAccesoPortal } from "@/lib/sesion";
 
 export default function LayoutApp({ children }: LayoutProps<"/">) {
   return (
@@ -22,7 +23,11 @@ export default function LayoutApp({ children }: LayoutProps<"/">) {
 }
 
 async function BarraLateral() {
-  const { estudios, estudio, email } = await obtenerContexto();
+  const { supabase, usuarioId, estudios, estudio, email } = await obtenerContexto();
+  const [{ count: pendientes }, esCliente] = await Promise.all([
+    supabase.from("consultas").select("id", { count: "exact", head: true }).eq("estudio_id", estudio.id).eq("estado", "pendiente"),
+    tieneAccesoPortal(supabase, usuarioId),
+  ]);
   return (
     <>
         {estudios.length > 1 ? (
@@ -44,9 +49,13 @@ async function BarraLateral() {
         <nav className="flex flex-col gap-1 text-sm">
           <Link href="/expedientes" className="rounded px-2 py-1.5 hover:bg-slate-100">Expedientes</Link>
           <Link href="/clientes" className="rounded px-2 py-1.5 hover:bg-slate-100">Clientes</Link>
+          <Link href="/consultas" className="flex items-center justify-between rounded px-2 py-1.5 hover:bg-slate-100">
+            Consultas {Boolean(pendientes) && <Insignia tono="ambar">{pendientes}</Insignia>}
+          </Link>
           <Link href="/avances" className="rounded px-2 py-1.5 hover:bg-slate-100">Avances</Link>
           <Link href="/equipo" className="rounded px-2 py-1.5 hover:bg-slate-100">Abogados y equipo</Link>
           <Link href="/bufete" className="rounded px-2 py-1.5 hover:bg-slate-100">Perfil del bufete</Link>
+          {esCliente && <Link href="/portal" className="rounded px-2 py-1.5 text-slate-500 hover:bg-slate-100">Mis casos como cliente</Link>}
         </nav>
         <div className="mt-auto border-t border-slate-200 pt-4 text-xs text-slate-500">
           <div className="truncate">{email}</div>

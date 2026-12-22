@@ -59,6 +59,12 @@ export const ESTADOS_CLIENTE = {
   inactivo: "Inactivo",
 } as const;
 
+export const ESTADOS_CONSULTA = {
+  pendiente: "Pendiente",
+  respondida: "Respondida",
+  cerrada: "Cerrada",
+} as const;
+
 export const ROLES_MIEMBRO = {
   administrador: "Administrador",
   socio: "Socio",
@@ -88,6 +94,11 @@ export function esClave<T extends Record<string, string>>(mapa: T, valor: string
   return valor !== null && Object.prototype.hasOwnProperty.call(mapa, valor);
 }
 
+/** Fecha y hora en Bolivia. */
+export function fechaHora(iso: string): string {
+  return new Date(iso).toLocaleString("es-BO", { timeZone: "America/La_Paz", dateStyle: "short", timeStyle: "short" });
+}
+
 /** Fecha ISO (AAAA-MM-DD) a formato boliviano DD/MM/AAAA. */
 export function fecha(iso: string | null | undefined): string {
   if (!iso) return "—";
@@ -108,3 +119,14 @@ export const TIPOS_DOCUMENTO_CLIENTE = {
   comprobante_domicilio: "Comprobante de domicilio",
   otro: "Otro",
 } as const;
+
+/** Archivos aceptados en un caso: tipo MIME → extensión. */
+export const TIPOS_ARCHIVO = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "application/pdf": "pdf",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx",
+} as const;
+
+export const MAX_BYTES_ARCHIVO = 10 * 1024 * 1024;
