@@ -1,5 +1,6 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
+import { consumirInvitacion } from "@/lib/invitacion-cookie";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
 /** Confirma el email de registro (enlace enviado por Supabase Auth). */
@@ -18,7 +19,7 @@ export async function GET(request: NextRequest) {
   }
   const destino = request.nextUrl.clone();
   destino.search = "";
-  destino.pathname = ok ? "/expedientes" : "/login";
+  destino.pathname = ok ? ((await consumirInvitacion()) ?? "/expedientes") : "/login";
   if (!ok) destino.searchParams.set("error", "El enlace no es válido o ya venció.");
   return NextResponse.redirect(destino);
 }

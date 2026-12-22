@@ -151,6 +151,7 @@ export async function agregarActuacion(form: FormData) {
     descripcion,
     fecha: texto(form, "fecha") ?? undefined,
     fecha_notificacion: texto(form, "fecha_notificacion"),
+    visible_cliente: form.get("visible_cliente") === "on",
   });
   if (error) volverConError(volver, mensajeDeError(error));
   revalidatePath(volver);
