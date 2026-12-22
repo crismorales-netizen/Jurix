@@ -32,7 +32,7 @@ export default async function PaginaEquipo({ searchParams }: PageProps<"/equipo"
       )}
       {resultado === "invitado" && (
         <p className="rounded-md bg-sky-50 px-4 py-3 text-sm text-sky-800">
-          Invitación registrada para {email}. Pídele que cree su cuenta en Jurix con ese mismo email: al registrarse entrará al estudio con el rol asignado.
+          Invitación registrada para {email}. Pídele que cree su cuenta en Jurix con ese mismo email: al confirmar su email entrará al estudio con el rol asignado.
         </p>
       )}
 

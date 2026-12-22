@@ -154,7 +154,9 @@ $$;
 revoke execute on function public.invitar_miembro(uuid, text, text, text) from public, anon;
 grant execute on function public.invitar_miembro(uuid, text, text, text) to authenticated;
 
--- Al crearse el perfil (registro en Auth), acepta sus invitaciones pendientes.
+-- Acepta las invitaciones pendientes cuando la cuenta tiene el email
+-- confirmado (al registrarse con confirmación ya hecha, o al confirmar).
+-- Sin confirmación, cualquiera podría registrarse con el email invitado.
 create or replace function app.aceptar_invitaciones()
 returns trigger
 language plpgsql
@@ -162,6 +164,12 @@ security definer
 set search_path = ''
 as $$
 begin
+  if new.email_confirmed_at is null or new.email is null then
+    return null;
+  end if;
+  -- el perfil lo crea auth_usuario_creado; por si el orden de triggers cambia
+  insert into public.perfiles (id, email) values (new.id, new.email) on conflict (id) do nothing;
+
   insert into public.membresias (estudio_id, usuario_id, rol, matricula_rpa, creado_por)
   select i.estudio_id, new.id, i.rol, i.matricula_rpa, i.invitado_por
   from public.invitaciones i
@@ -175,7 +183,8 @@ begin
 end;
 $$;
 
-create trigger perfiles_aceptar_invitaciones after insert on public.perfiles
+create trigger zz_auth_aceptar_invitaciones
+  after insert or update of email_confirmed_at on auth.users
   for each row execute function app.aceptar_invitaciones();
 
 -- ---------------------------------------------------------------------
