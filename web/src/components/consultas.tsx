@@ -29,13 +29,11 @@ export function Consultas({
   if (consultas.length === 0) {
     return <p className="text-sm text-slate-500">{lado === "cliente" ? "Todavía no hiciste consultas sobre este caso." : "El cliente no hizo consultas."}</p>;
   }
-  // Lo que espera acción de quien mira aparece abierto.
-  const abierta = lado === "cliente" ? "respondida" : "pendiente";
   return (
     <ul className="space-y-3">
       {consultas.map((c) => (
         <li key={c.id}>
-          <details open={c.estado === abierta} className="rounded-md border border-slate-200">
+          <details open={c.estado !== "cerrada"} className="rounded-md border border-slate-200">
             <summary className="flex cursor-pointer items-center justify-between gap-3 px-4 py-3 text-sm">
               <span className="min-w-0 break-words font-medium">{c.asunto}</span>
               <Insignia tono={c.estado === "pendiente" ? "ambar" : c.estado === "respondida" ? "verde" : "gris"}>

@@ -30,7 +30,7 @@ export default async function MisCasos() {
               </div>
               <p className="mt-1 text-sm text-slate-600">
                 {etiqueta(MATERIAS, c.materia)}
-                {c.etapa_nombre && ` · Etapa: ${c.etapa_nombre}`}
+                {c.etapa_nombre && ` · ${c.etapa_nombre}`}
               </p>
               <p className="mt-1 text-sm text-slate-600">
                 {c.estudio_nombre}
