@@ -59,3 +59,22 @@ export async function usarOtraCuenta(form: FormData) {
   await supabase.auth.signOut();
   redirect(rutaDeInvitacion(`/portal/invitacion/${texto(form, "token")}`) ?? "/login");
 }
+
+/** El cliente aprueba un documento o pide cambios. */
+export async function revisarDocumento(form: FormData) {
+  const { supabase } = await requerirUsuario();
+  const id = texto(form, "expediente_id");
+  const documentoId = texto(form, "documento_id");
+  const decision = texto(form, "decision");
+  if (!id || !documentoId || (decision !== "aprobado" && decision !== "cambios_solicitados")) return;
+  const ruta = `/portal/casos/${id}`;
+  const comentario = texto(form, "comentario");
+  if (decision === "cambios_solicitados" && !comentario) volverConError(ruta, "Indica qué cambios necesitas.");
+  const { error } = await supabase.rpc("revisar_documento", {
+    p_documento_id: documentoId,
+    p_decision: decision,
+    p_comentario: comentario,
+  });
+  if (error) volverConError(ruta, mensajeDeError(error));
+  revalidatePath(ruta);
+}

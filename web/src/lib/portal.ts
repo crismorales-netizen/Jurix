@@ -19,6 +19,8 @@ export type CasoPortal = {
   abogados: string[];
   ultima_novedad: string | null;
   consultas_respondidas: number;
+  tipo: "judicial" | "asesoria";
+  documentos_por_revisar: number;
 };
 
 export async function misCasos(supabase: SupabaseClient): Promise<CasoPortal[]> {

@@ -2,19 +2,21 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { ESTADOS_EXPEDIENTE, MATERIAS, ROLES_CLIENTE, ROLES_PARTE, TIPOS_ACTUACION, esClave } from "@/lib/catalogos";
+import { ESTADOS_EXPEDIENTE, MATERIAS, MATERIAS_ASESORIA, MATERIAS_JUDICIALES, ROLES_CLIENTE, ROLES_PARTE, TIPOS_ACTUACION, esClave } from "@/lib/catalogos";
 import { mensajeDeError, obtenerContexto, texto, volverConError } from "@/lib/sesion";
 
 export async function crearExpediente(form: FormData) {
   const { supabase, estudio, puedeEditar } = await obtenerContexto();
   const clienteId = texto(form, "cliente_id");
-  const volver = `/expedientes/nuevo${clienteId ? `?cliente=${clienteId}` : ""}`;
+  const asesoria = texto(form, "tipo") === "asesoria";
+  const volver = `/expedientes/nuevo?tipo=${asesoria ? "asesoria" : "judicial"}${clienteId ? `&cliente=${clienteId}` : ""}`;
   if (!puedeEditar) volverConError(volver, "Tu rol no permite crear expedientes.");
 
   const titulo = texto(form, "titulo");
   const materia = texto(form, "materia");
   const rolCliente = texto(form, "rol_cliente");
-  if (!clienteId || !titulo || !esClave(MATERIAS, materia)) {
+  const materiasPermitidas = asesoria ? MATERIAS_ASESORIA : MATERIAS_JUDICIALES;
+  if (!clienteId || !titulo || !esClave(MATERIAS, materia) || !esClave(materiasPermitidas, materia)) {
     volverConError(volver, "Cliente, título y materia son obligatorios.");
   }
   const cuantia = texto(form, "cuantia");
@@ -25,14 +27,16 @@ export async function crearExpediente(form: FormData) {
     .insert({
       estudio_id: estudio.id,
       cliente_id: clienteId,
+      tipo: asesoria ? "asesoria" : "judicial",
       titulo,
       materia,
       tipo_proceso: texto(form, "tipo_proceso"),
-      rol_cliente: esClave(ROLES_CLIENTE, rolCliente) ? rolCliente : null,
-      nurej: texto(form, "nurej"),
-      numero_caso_fiscal: texto(form, "numero_caso_fiscal"),
-      juzgado_id: texto(form, "juzgado_id"),
-      etapa_procesal_id: etapa ? Number(etapa) : null,
+      // un asunto de asesoría no lleva datos judiciales
+      rol_cliente: !asesoria && esClave(ROLES_CLIENTE, rolCliente) ? rolCliente : null,
+      nurej: asesoria ? null : texto(form, "nurej"),
+      numero_caso_fiscal: asesoria ? null : texto(form, "numero_caso_fiscal"),
+      juzgado_id: asesoria ? null : texto(form, "juzgado_id"),
+      etapa_procesal_id: !asesoria && etapa ? Number(etapa) : null,
       responsable_id: texto(form, "responsable_id"),
       reservado: form.get("reservado") === "on",
       cuantia: cuantia ? Number(cuantia.replace(/\./g, "").replace(",", ".")) : null,

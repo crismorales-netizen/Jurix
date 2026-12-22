@@ -24,6 +24,11 @@ Este repositorio contiene las **fases 0 y 1** de la hoja de ruta del MVP:
   invitación, ve todos sus casos, hace consultas a sus abogados y carga documentos. El estudio
   responde en `/consultas` y decide qué actuaciones y documentos comparte.
 
+- **Asesoría de empresas**: además de juicios, cada cliente puede tener asuntos de asesoría
+  (laboral y RRHH, contratos, corporativo, tributario…) con contratos y documentos que el
+  cliente revisa en el portal: los aprueba o pide cambios, y el estudio los marca como firmados.
+  El panel de avances avisa de los contratos por vencer.
+
 ## Stack
 
 | Capa | Tecnología |

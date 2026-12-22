@@ -1,16 +1,19 @@
 import Link from "next/link";
 import { EnlaceBoton, Insignia, Selector, Titulo } from "@/components/ui";
-import { ESTADOS_EXPEDIENTE, MATERIAS, etiqueta, fecha } from "@/lib/catalogos";
+import { ESTADOS_EXPEDIENTE, MATERIAS, MATERIAS_ASESORIA, MATERIAS_JUDICIALES, etiqueta, fecha } from "@/lib/catalogos";
 import { obtenerContexto } from "@/lib/sesion";
 
 export default async function PaginaExpedientes({ searchParams }: PageProps<"/expedientes">) {
-  const { q, estado, materia } = (await searchParams) as Record<string, string | undefined>;
+  const { q, estado, materia, tipo: tipoParam } = (await searchParams) as Record<string, string | undefined>;
+  const tipo = tipoParam === "asesoria" ? "asesoria" : "judicial";
+  const asesoria = tipo === "asesoria";
   const { supabase, estudio, puedeEditar } = await obtenerContexto();
 
   let consulta = supabase
     .from("expedientes_listado")
     .select("*")
     .eq("estudio_id", estudio.id)
+    .eq("tipo", tipo)
     .order("actualizado_en", { ascending: false })
     .limit(200);
   if (estado) consulta = consulta.eq("estado", estado);
@@ -24,18 +27,34 @@ export default async function PaginaExpedientes({ searchParams }: PageProps<"/ex
   const { data: filas, error } = await consulta;
   if (error) throw new Error(error.message);
 
+  const pestana = (activa: boolean) =>
+    `rounded-md px-3 py-1.5 ${activa ? "bg-slate-900 text-white" : "border border-slate-300 bg-white text-slate-700"}`;
+
   return (
     <div>
-      <Titulo accion={puedeEditar && <EnlaceBoton href="/expedientes/nuevo">Nuevo expediente</EnlaceBoton>}>Expedientes</Titulo>
+      <Titulo
+        accion={
+          puedeEditar && (
+            <EnlaceBoton href={`/expedientes/nuevo?tipo=${tipo}`}>{asesoria ? "Nuevo asunto" : "Nuevo juicio"}</EnlaceBoton>
+          )
+        }
+      >
+        {asesoria ? "Asesoría y contratos" : "Juicios"}
+      </Titulo>
+      <div className="mb-4 flex gap-2 text-sm">
+        <Link href="/expedientes?tipo=judicial" className={pestana(!asesoria)}>Juicios</Link>
+        <Link href="/expedientes?tipo=asesoria" className={pestana(asesoria)}>Asesoría y contratos</Link>
+      </div>
       <form className="mb-4 flex flex-wrap items-end gap-3">
+        <input type="hidden" name="tipo" value={tipo} />
         <input
           name="q"
           defaultValue={q}
-          placeholder="Buscar por título, NUREJ, código, caso fiscal o cliente"
+          placeholder={asesoria ? "Buscar por título, código o cliente" : "Buscar por título, NUREJ, código, caso fiscal o cliente"}
           className="w-96 rounded-md border border-slate-300 px-3 py-2 text-sm"
         />
         <div className="w-40"><Selector etiqueta="Estado" nombre="estado" opciones={ESTADOS_EXPEDIENTE} vacio="Todos" defaultValue={estado ?? ""} /></div>
-        <div className="w-44"><Selector etiqueta="Materia" nombre="materia" opciones={MATERIAS} vacio="Todas" defaultValue={materia ?? ""} /></div>
+        <div className="w-44"><Selector etiqueta="Materia" nombre="materia" opciones={asesoria ? MATERIAS_ASESORIA : MATERIAS_JUDICIALES} vacio="Todas" defaultValue={materia ?? ""} /></div>
         <button type="submit" className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm">Filtrar</button>
       </form>
       <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
@@ -45,9 +64,15 @@ export default async function PaginaExpedientes({ searchParams }: PageProps<"/ex
               <th className="px-4 py-2">Código</th>
               <th className="px-4 py-2">Expediente</th>
               <th className="px-4 py-2">Cliente</th>
-              <th className="px-4 py-2">NUREJ / Caso</th>
-              <th className="px-4 py-2">Juzgado</th>
-              <th className="px-4 py-2">Etapa</th>
+              {asesoria ? (
+                <th className="px-4 py-2">Responsable</th>
+              ) : (
+                <>
+                  <th className="px-4 py-2">NUREJ / Caso</th>
+                  <th className="px-4 py-2">Juzgado</th>
+                  <th className="px-4 py-2">Etapa</th>
+                </>
+              )}
               <th className="px-4 py-2">Estado</th>
             </tr>
           </thead>
@@ -63,9 +88,15 @@ export default async function PaginaExpedientes({ searchParams }: PageProps<"/ex
                   </div>
                 </td>
                 <td className="px-4 py-2">{e.cliente_nombre}</td>
-                <td className="px-4 py-2">{e.nurej ?? e.numero_caso_fiscal ?? "—"}</td>
-                <td className="px-4 py-2">{e.juzgado_nombre ?? "—"}</td>
-                <td className="px-4 py-2">{e.etapa_nombre ?? "—"}</td>
+                {asesoria ? (
+                  <td className="px-4 py-2">{e.responsable_nombre ?? "—"}</td>
+                ) : (
+                  <>
+                    <td className="px-4 py-2">{e.nurej ?? e.numero_caso_fiscal ?? "—"}</td>
+                    <td className="px-4 py-2">{e.juzgado_nombre ?? "—"}</td>
+                    <td className="px-4 py-2">{e.etapa_nombre ?? "—"}</td>
+                  </>
+                )}
                 <td className="px-4 py-2">
                   <Insignia tono={e.estado === "abierto" ? "verde" : e.estado === "suspendido" ? "ambar" : "gris"}>
                     {etiqueta(ESTADOS_EXPEDIENTE, e.estado)}
@@ -75,8 +106,8 @@ export default async function PaginaExpedientes({ searchParams }: PageProps<"/ex
             ))}
             {(filas ?? []).length === 0 && (
               <tr>
-                <td colSpan={7} className="px-4 py-8 text-center text-slate-500">
-                  {q || estado || materia ? "Sin resultados." : "Aún no hay expedientes."}
+                <td colSpan={asesoria ? 5 : 7} className="px-4 py-8 text-center text-slate-500">
+                  {q || estado || materia ? "Sin resultados." : asesoria ? "Aún no hay asuntos de asesoría." : "Aún no hay juicios."}
                 </td>
               </tr>
             )}

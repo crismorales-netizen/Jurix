@@ -47,7 +47,8 @@ async function BarraLateral() {
           <div className="mb-6 text-sm font-medium text-slate-700">{estudio.razon_social}</div>
         )}
         <nav className="flex flex-col gap-1 text-sm">
-          <Link href="/expedientes" className="rounded px-2 py-1.5 hover:bg-slate-100">Expedientes</Link>
+          <Link href="/expedientes?tipo=judicial" className="rounded px-2 py-1.5 hover:bg-slate-100">Juicios</Link>
+          <Link href="/expedientes?tipo=asesoria" className="rounded px-2 py-1.5 hover:bg-slate-100">Asesoría y contratos</Link>
           <Link href="/clientes" className="rounded px-2 py-1.5 hover:bg-slate-100">Clientes</Link>
           <Link href="/consultas" className="flex items-center justify-between rounded px-2 py-1.5 hover:bg-slate-100">
             Consultas {Boolean(pendientes) && <Insignia tono="ambar">{pendientes}</Insignia>}

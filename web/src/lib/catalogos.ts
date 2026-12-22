@@ -9,6 +9,72 @@ export const MATERIAS = {
   administrativo: "Administrativo",
   constitucional: "Constitucional",
   agroambiental: "Agroambiental",
+  corporativo: "Corporativo y societario",
+  contractual: "Contratos",
+  tributario: "Tributario",
+  inmobiliario: "Inmobiliario",
+  propiedad_intelectual: "Propiedad intelectual",
+} as const;
+
+export const TIPOS_EXPEDIENTE = {
+  judicial: "Juicio",
+  asesoria: "Asesoría",
+} as const;
+
+/** Materias que se ofrecen al crear un juicio o un asunto de asesoría. */
+export const MATERIAS_JUDICIALES = {
+  civil: MATERIAS.civil,
+  penal: MATERIAS.penal,
+  familiar: MATERIAS.familiar,
+  laboral: MATERIAS.laboral,
+  comercial: MATERIAS.comercial,
+  administrativo: MATERIAS.administrativo,
+  constitucional: MATERIAS.constitucional,
+  agroambiental: MATERIAS.agroambiental,
+  tributario: MATERIAS.tributario,
+} as const;
+
+export const MATERIAS_ASESORIA = {
+  laboral: "Laboral y RRHH",
+  corporativo: MATERIAS.corporativo,
+  contractual: MATERIAS.contractual,
+  comercial: MATERIAS.comercial,
+  tributario: MATERIAS.tributario,
+  inmobiliario: MATERIAS.inmobiliario,
+  propiedad_intelectual: MATERIAS.propiedad_intelectual,
+  administrativo: MATERIAS.administrativo,
+  civil: "Civil (sucesiones, familia, otros)",
+} as const;
+
+export const CATEGORIAS_DOCUMENTO = {
+  contrato: "Contrato",
+  contrato_trabajo: "Contrato de trabajo",
+  acuerdo: "Acuerdo",
+  convenio: "Convenio",
+  reglamento_interno: "Reglamento interno",
+  politica: "Política interna",
+  acta: "Acta",
+  poder: "Poder",
+  memorandum: "Memorándum",
+  informe_legal: "Informe legal",
+  escrito: "Escrito judicial",
+  otro: "Otro",
+} as const;
+
+export const ESTADOS_REVISION = {
+  sin_revision: "Borrador",
+  en_revision_cliente: "En revisión del cliente",
+  cambios_solicitados: "Cambios solicitados",
+  aprobado: "Aprobado",
+  firmado: "Firmado",
+} as const;
+
+export const ACCIONES_REVISION = {
+  enviado: "Enviado a revisión",
+  aprobado: "Aprobado",
+  cambios_solicitados: "Pidió cambios",
+  firmado: "Firmado",
+  reabierto: "Vuelto a borrador",
 } as const;
 
 export const ESTADOS_EXPEDIENTE = {
@@ -130,3 +196,8 @@ export const TIPOS_ARCHIVO = {
 } as const;
 
 export const MAX_BYTES_ARCHIVO = 10 * 1024 * 1024;
+
+/** Fecha ISO (AAAA-MM-DD) de dentro de `dias` días (0 = hoy). */
+export function fechaEnDias(dias: number): string {
+  return new Date(Date.now() + dias * 86400000).toISOString().slice(0, 10);
+}

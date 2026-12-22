@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { MAX_BYTES_ARCHIVO, TIPOS_ARCHIVO, esClave } from "./catalogos";
+import { CATEGORIAS_DOCUMENTO, MAX_BYTES_ARCHIVO, TIPOS_ARCHIVO, esClave } from "./catalogos";
 import { mensajeDeError, texto, volverConError } from "./sesion";
 
 const BUCKET = "expedientes";
@@ -13,22 +13,46 @@ export type DocumentoCaso = {
   de_cliente: boolean;
   visible_cliente: boolean;
   creado_en: string;
+  categoria: string;
+  contraparte: string | null;
+  fecha_firma: string | null;
+  vence_en: string | null;
+  estado_revision: string;
   url: string | null;
+  revisiones: Revision[];
+};
+
+export type Revision = {
+  id: string;
+  documento_id: string;
+  accion: string;
+  comentario: string | null;
+  de_cliente: boolean;
+  autor: string | null;
+  creado_en: string;
 };
 
 /** Documentos de un caso que el usuario puede ver, con URLs firmadas de 10 minutos. */
 export async function documentosDeCaso(supabase: SupabaseClient, expedienteId: string): Promise<DocumentoCaso[]> {
   const { data } = await supabase
     .from("expediente_documentos")
-    .select("id, titulo, mime, tamano_bytes, de_cliente, visible_cliente, creado_en, storage_path")
+    .select("id, titulo, mime, tamano_bytes, de_cliente, visible_cliente, creado_en, storage_path, categoria, contraparte, fecha_firma, vence_en, estado_revision")
     .eq("expediente_id", expedienteId)
     .is("eliminado_en", null)
     .order("creado_en", { ascending: false });
   const filas = data ?? [];
   if (filas.length === 0) return [];
-  const { data: urls } = await supabase.storage.from(BUCKET).createSignedUrls(filas.map((d) => d.storage_path), 600);
+  const [{ data: urls }, { data: revs }] = await Promise.all([
+    supabase.storage.from(BUCKET).createSignedUrls(filas.map((d) => d.storage_path), 600),
+    supabase.rpc("revisiones_de_expediente", { p_expediente_id: expedienteId }),
+  ]);
   const firmadas = new Map((urls ?? []).map((u) => [u.path, u.signedUrl]));
-  return filas.map(({ storage_path, ...d }) => ({ ...d, url: firmadas.get(storage_path) || null }));
+  const revisiones = (revs ?? []) as Revision[];
+  return filas.map(({ storage_path, ...d }) => ({
+    ...d,
+    url: firmadas.get(storage_path) || null,
+    revisiones: revisiones.filter((r) => r.documento_id === d.id),
+  }));
 }
 
 /** Sube el archivo del formulario y registra su ficha en el caso. */
@@ -56,6 +80,13 @@ export async function guardarDocumentoDeCaso(
     storage_path: ruta,
     mime: archivo.type,
     tamano_bytes: archivo.size,
+    ...(origen.de_cliente
+      ? {}
+      : {
+          categoria: esClave(CATEGORIAS_DOCUMENTO, texto(form, "categoria")) ? texto(form, "categoria") : "otro",
+          contraparte: texto(form, "contraparte"),
+          vence_en: texto(form, "vence_en"),
+        }),
     ...origen,
   });
   if (error) volverConError(volver, mensajeDeError(error));

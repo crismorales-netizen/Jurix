@@ -28,7 +28,7 @@ export default async function DetalleCliente({ params, searchParams }: PageProps
   const [{ data: expedientes }, { data: notas }, { data: docs }, { data: accesos }] = await Promise.all([
     supabase
       .from("expedientes")
-      .select("id, codigo_interno, titulo, materia, estado, nurej")
+      .select("id, codigo_interno, titulo, materia, estado, nurej, tipo")
       .eq("cliente_id", id)
       .is("eliminado_en", null)
       .order("fecha_inicio", { ascending: false }),
@@ -69,7 +69,10 @@ export default async function DetalleCliente({ params, searchParams }: PageProps
 
   return (
     <div className="max-w-5xl">
-      <Titulo accion={puedeEditar && <EnlaceBoton href={`/expedientes/nuevo?cliente=${id}`}>Nuevo expediente</EnlaceBoton>}>
+      <Titulo accion={puedeEditar && <span className="flex gap-2">
+            <EnlaceBoton href={`/expedientes/nuevo?tipo=judicial&cliente=${id}`}>Nuevo juicio</EnlaceBoton>
+            <EnlaceBoton href={`/expedientes/nuevo?tipo=asesoria&cliente=${id}`}>Nuevo asunto de asesoría</EnlaceBoton>
+          </span>}>
         {p.nombre_mostrar}{" "}
         <Insignia tono={cliente.estado === "activo" ? "verde" : "gris"}>{etiqueta(ESTADOS_CLIENTE, cliente.estado)}</Insignia>
       </Titulo>
@@ -110,22 +113,29 @@ export default async function DetalleCliente({ params, searchParams }: PageProps
               </Dato>
             </dl>
           </Tarjeta>
-          <Tarjeta titulo="Expedientes">
-            <ul className="divide-y divide-slate-100 text-sm">
-              {(expedientes ?? []).map((e) => (
-                <li key={e.id} className="flex items-center justify-between py-2">
-                  <Link href={`/expedientes/${e.id}`} className="hover:underline">
-                    <span className="font-mono text-xs text-slate-500">{e.codigo_interno}</span> {e.titulo}
-                  </Link>
-                  <span className="flex gap-2">
-                    <Insignia>{etiqueta(MATERIAS, e.materia)}</Insignia>
-                    <Insignia tono={e.estado === "abierto" ? "verde" : "gris"}>{etiqueta(ESTADOS_EXPEDIENTE, e.estado)}</Insignia>
-                  </span>
-                </li>
-              ))}
-              {(expedientes ?? []).length === 0 && <li className="py-2 text-slate-500">Sin expedientes.</li>}
-            </ul>
-          </Tarjeta>
+          {(["judicial", "asesoria"] as const).map((tipo) => {
+            const lista = (expedientes ?? []).filter((e) => e.tipo === tipo);
+            return (
+              <Tarjeta key={tipo} titulo={tipo === "judicial" ? "Juicios" : "Asesoría y contratos"}>
+                <ul className="divide-y divide-slate-100 text-sm">
+                  {lista.map((e) => (
+                    <li key={e.id} className="flex items-center justify-between py-2">
+                      <Link href={`/expedientes/${e.id}`} className="hover:underline">
+                        <span className="font-mono text-xs text-slate-500">{e.codigo_interno}</span> {e.titulo}
+                      </Link>
+                      <span className="flex gap-2">
+                        <Insignia>{etiqueta(MATERIAS, e.materia)}</Insignia>
+                        <Insignia tono={e.estado === "abierto" ? "verde" : "gris"}>{etiqueta(ESTADOS_EXPEDIENTE, e.estado)}</Insignia>
+                      </span>
+                    </li>
+                  ))}
+                  {lista.length === 0 && (
+                    <li className="py-2 text-slate-500">{tipo === "judicial" ? "Sin juicios visibles para ti." : "Sin asuntos de asesoría visibles para ti."}</li>
+                  )}
+                </ul>
+              </Tarjeta>
+            );
+          })}
         </div>
         <div className="space-y-6">
         <AccesoPortal clienteId={id} emailCliente={p.email} accesos={accesos ?? []} puedeEditar={puedeEditar} />

@@ -74,3 +74,20 @@ async function cambiarVisibilidad(form: FormData, tabla: "expediente_documentos"
   if (error) volverConError(`/expedientes/${id}`, mensajeDeError(error));
   revalidatePath(`/expedientes/${id}`);
 }
+
+/** Enviar un documento a revisión del cliente, marcarlo firmado o volverlo a borrador. */
+export async function cambiarRevisionDocumento(form: FormData) {
+  const { supabase } = await obtenerContexto();
+  const id = texto(form, "expediente_id");
+  const documentoId = texto(form, "documento_id");
+  const accion = texto(form, "accion");
+  if (!id || !documentoId || !accion || !["enviado", "firmado", "reabierto"].includes(accion)) return;
+  const { error } = await supabase.rpc("cambiar_revision_documento", {
+    p_documento_id: documentoId,
+    p_accion: accion,
+    p_comentario: texto(form, "comentario"),
+    p_fecha_firma: texto(form, "fecha_firma"),
+  });
+  if (error) volverConError(`/expedientes/${id}`, mensajeDeError(error));
+  revalidatePath(`/expedientes/${id}`);
+}

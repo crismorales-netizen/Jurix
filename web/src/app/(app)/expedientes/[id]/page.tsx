@@ -24,6 +24,7 @@ import {
   quitarDocumentoExpediente,
   responderConsulta,
   subirDocumentoExpediente,
+  cambiarRevisionDocumento,
 } from "../portal-actions";
 
 type Parte = {
@@ -82,10 +83,13 @@ export default async function DetalleExpediente({ params, searchParams }: PagePr
   const responsable = exp.responsable as unknown as { nombre_completo: string | null; email: string } | null;
   const listaPartes = (partes ?? []) as unknown as Parte[];
   const nombre = (p: { nombre_completo: string | null; email: string }) => p.nombre_completo ?? p.email;
+  const asesoria = exp.tipo === "asesoria";
 
   return (
     <div className="max-w-6xl">
-      <div className="mb-1 font-mono text-xs text-slate-500">{exp.codigo_interno}</div>
+      <div className="mb-1 font-mono text-xs text-slate-500">
+        {exp.codigo_interno} · <span className="font-sans">{asesoria ? "Asesoría" : "Juicio"}</span>
+      </div>
       <Titulo>
         {exp.titulo}{" "}
         <Insignia tono={exp.estado === "abierto" ? "verde" : exp.estado === "suspendido" ? "ambar" : "gris"}>
@@ -97,18 +101,24 @@ export default async function DetalleExpediente({ params, searchParams }: PagePr
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
-          <Tarjeta titulo="Datos del caso">
+          <Tarjeta titulo={asesoria ? "Datos del asunto" : "Datos del caso"}>
             <dl className="grid grid-cols-3 gap-4">
               <Dato etiqueta="Cliente">
                 <Link href={`/clientes/${cliente.id}`} className="underline">{cliente.personas.nombre_mostrar}</Link>
               </Dato>
-              <Dato etiqueta="Rol del cliente">{etiqueta(ROLES_CLIENTE, exp.rol_cliente)}</Dato>
               <Dato etiqueta="Materia">{etiqueta(MATERIAS, exp.materia)}</Dato>
-              <Dato etiqueta="NUREJ">{exp.nurej}</Dato>
-              <Dato etiqueta="Caso fiscal">{exp.numero_caso_fiscal}</Dato>
-              <Dato etiqueta="Tipo de proceso">{exp.tipo_proceso}</Dato>
-              <Dato etiqueta="Juzgado">{(exp.juzgados as { nombre: string } | null)?.nombre}</Dato>
-              <Dato etiqueta="Etapa">{(exp.etapas_procesales as { nombre: string } | null)?.nombre}</Dato>
+              {asesoria ? (
+                <Dato etiqueta="Tipo de servicio">{exp.tipo_proceso}</Dato>
+              ) : (
+                <>
+                  <Dato etiqueta="Rol del cliente">{etiqueta(ROLES_CLIENTE, exp.rol_cliente)}</Dato>
+                  <Dato etiqueta="NUREJ">{exp.nurej}</Dato>
+                  <Dato etiqueta="Caso fiscal">{exp.numero_caso_fiscal}</Dato>
+                  <Dato etiqueta="Tipo de proceso">{exp.tipo_proceso}</Dato>
+                  <Dato etiqueta="Juzgado">{(exp.juzgados as { nombre: string } | null)?.nombre}</Dato>
+                  <Dato etiqueta="Etapa">{(exp.etapas_procesales as { nombre: string } | null)?.nombre}</Dato>
+                </>
+              )}
               <Dato etiqueta="Responsable">{responsable && nombre(responsable)}</Dato>
               <Dato etiqueta="Inicio">{fecha(exp.fecha_inicio)}</Dato>
               <Dato etiqueta="Cierre">{exp.fecha_cierre ? fecha(exp.fecha_cierre) : null}</Dato>
@@ -123,7 +133,7 @@ export default async function DetalleExpediente({ params, searchParams }: PagePr
               <form action={actualizarEstado} className="mt-4 flex items-end gap-3 border-t border-slate-100 pt-4">
                 <input type="hidden" name="expediente_id" value={id} />
                 <div className="w-40"><Selector etiqueta="Estado" nombre="estado" opciones={ESTADOS_EXPEDIENTE} defaultValue={exp.estado} /></div>
-                <div className="w-60">
+                <div className={asesoria ? "hidden" : "w-60"}>
                   <Selector
                     etiqueta="Etapa procesal"
                     nombre="etapa_procesal_id"
@@ -137,7 +147,7 @@ export default async function DetalleExpediente({ params, searchParams }: PagePr
             )}
           </Tarjeta>
 
-          <Tarjeta titulo="Línea de tiempo">
+          <Tarjeta titulo={asesoria ? "Bitácora del asunto" : "Línea de tiempo"}>
             {puedeEditar && (
               <form action={agregarActuacion} className="mb-5 grid grid-cols-4 items-end gap-3 rounded-md bg-slate-50 p-3">
                 <input type="hidden" name="expediente_id" value={id} />
@@ -190,8 +200,10 @@ export default async function DetalleExpediente({ params, searchParams }: PagePr
             />
           </Tarjeta>
 
-          <Tarjeta titulo="Documentos del caso">
+          <Tarjeta titulo={asesoria ? "Contratos y documentos" : "Documentos del caso"}>
             <DocumentosCaso
+              revisar={puedeEditar ? cambiarRevisionDocumento : undefined}
+              camposAsesoria={asesoria}
               documentos={documentos}
               lado="estudio"
               expedienteId={id}
@@ -203,7 +215,7 @@ export default async function DetalleExpediente({ params, searchParams }: PagePr
         </div>
 
         <div className="space-y-6">
-          <Tarjeta titulo="Partes">
+          <Tarjeta titulo={asesoria ? "Personas relacionadas" : "Partes"}>
             <ul className="mb-4 space-y-2 text-sm">
               {listaPartes.map((p) => (
                 <li key={p.id} className="flex items-start justify-between gap-2">
