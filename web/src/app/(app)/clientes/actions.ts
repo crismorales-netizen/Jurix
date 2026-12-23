@@ -34,6 +34,7 @@ export async function crearCliente(form: FormData) {
       numero_documento: numero,
       complemento: texto(form, "complemento"),
       expedido_departamento_id: expedido ? Number(expedido) : null,
+      documento_vence_en: texto(form, "documento_vence_en"),
       fecha_nacimiento: texto(form, "fecha_nacimiento"),
       estado_civil: texto(form, "estado_civil"),
       profesion: texto(form, "profesion"),

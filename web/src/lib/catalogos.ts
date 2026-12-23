@@ -94,3 +94,17 @@ export function fecha(iso: string | null | undefined): string {
   const [a, m, d] = iso.slice(0, 10).split("-");
   return `${d}/${m}/${a}`;
 }
+
+export const TIPOS_DOCUMENTO_CLIENTE = {
+  ci_anverso: "CI – anverso",
+  ci_reverso: "CI – reverso",
+  pasaporte: "Pasaporte",
+  nit: "Certificado de NIT",
+  poder: "Poder",
+  testimonio_constitucion: "Testimonio de constitución",
+  matricula_seprec: "Matrícula SEPREC",
+  certificado_nacimiento: "Certificado de nacimiento",
+  certificado_matrimonio: "Certificado de matrimonio",
+  comprobante_domicilio: "Comprobante de domicilio",
+  otro: "Otro",
+} as const;

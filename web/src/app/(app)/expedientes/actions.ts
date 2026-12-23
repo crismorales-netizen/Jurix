@@ -186,3 +186,22 @@ export async function agregarAlEquipo(form: FormData) {
   if (error) volverConError(`/expedientes/${id}`, mensajeDeError(error));
   revalidatePath(`/expedientes/${id}`);
 }
+
+export async function quitarDelEquipo(form: FormData) {
+  const { supabase } = await obtenerContexto();
+  const id = texto(form, "expediente_id");
+  const miembroId = texto(form, "equipo_id");
+  if (!id || !miembroId) return;
+  const { error } = await supabase.from("expediente_equipo").delete().eq("id", miembroId);
+  if (error) volverConError(`/expedientes/${id}`, mensajeDeError(error));
+  revalidatePath(`/expedientes/${id}`);
+}
+
+export async function cambiarResponsable(form: FormData) {
+  const { supabase } = await obtenerContexto();
+  const id = texto(form, "expediente_id");
+  if (!id) return;
+  const { error } = await supabase.from("expedientes").update({ responsable_id: texto(form, "responsable_id") }).eq("id", id);
+  if (error) volverConError(`/expedientes/${id}`, mensajeDeError(error));
+  revalidatePath(`/expedientes/${id}`);
+}

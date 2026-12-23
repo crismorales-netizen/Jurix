@@ -10,6 +10,8 @@ import {
   agregarAlEquipo,
   agregarNotaExpediente,
   agregarParte,
+  cambiarResponsable,
+  quitarDelEquipo,
   quitarParte,
 } from "../actions";
 
@@ -199,30 +201,54 @@ export default async function DetalleExpediente({ params, searchParams }: PagePr
             )}
           </Tarjeta>
 
-          <Tarjeta titulo="Equipo">
-            <ul className="mb-3 space-y-1 text-sm">
-              {responsable && <li>{nombre(responsable)} <span className="text-xs text-slate-500">· responsable</span></li>}
-              {(equipo ?? []).map((q) => {
-                const p = q.perfiles as unknown as { nombre_completo: string | null; email: string };
-                return <li key={q.id}>{nombre(p)} <span className="text-xs text-slate-500">· {q.rol}</span></li>;
-              })}
-            </ul>
-            {puedeEditar && (
-              <form action={agregarAlEquipo} className="flex items-end gap-2">
-                <input type="hidden" name="expediente_id" value={id} />
-                <div className="flex-1">
-                  <Selector
-                    etiqueta="Agregar miembro"
-                    nombre="usuario_id"
-                    opciones={(miembros ?? []).map((m) => {
-                      const p = m.perfiles as unknown as { nombre_completo: string | null; email: string };
-                      return [m.usuario_id, nombre(p)];
+          <Tarjeta titulo="Abogados asignados">
+            {(() => {
+              const opcionesMiembros = (miembros ?? []).map((m) => {
+                const p = m.perfiles as unknown as { nombre_completo: string | null; email: string };
+                return [m.usuario_id, nombre(p)] as [string, string];
+              });
+              return (
+                <>
+                  {puedeEditar ? (
+                    <form action={cambiarResponsable} className="mb-3 flex items-end gap-2">
+                      <input type="hidden" name="expediente_id" value={id} />
+                      <div className="flex-1">
+                        <Selector etiqueta="Responsable" nombre="responsable_id" opciones={opcionesMiembros} vacio="Sin asignar" defaultValue={exp.responsable_id ?? ""} />
+                      </div>
+                      <Boton type="submit" variante="secundario">Cambiar</Boton>
+                    </form>
+                  ) : (
+                    <div className="mb-3 text-sm">Responsable: {responsable ? nombre(responsable) : "sin asignar"}</div>
+                  )}
+                  <ul className="mb-3 space-y-1 text-sm">
+                    {(equipo ?? []).map((q) => {
+                      const p = q.perfiles as unknown as { nombre_completo: string | null; email: string };
+                      return (
+                        <li key={q.id} className="flex items-center justify-between">
+                          <span>{nombre(p)} <span className="text-xs text-slate-500">· {q.rol}</span></span>
+                          {puedeEditar && (
+                            <form action={quitarDelEquipo}>
+                              <input type="hidden" name="expediente_id" value={id} />
+                              <input type="hidden" name="equipo_id" value={q.id} />
+                              <button type="submit" className="text-xs text-slate-400 hover:text-red-600">Quitar</button>
+                            </form>
+                          )}
+                        </li>
+                      );
                     })}
-                  />
-                </div>
-                <Boton type="submit" variante="secundario">Agregar</Boton>
-              </form>
-            )}
+                    {(equipo ?? []).length === 0 && <li className="text-slate-500">Sin otros abogados asignados.</li>}
+                  </ul>
+                  {puedeEditar && (
+                    <form action={agregarAlEquipo} className="grid grid-cols-3 items-end gap-2">
+                      <input type="hidden" name="expediente_id" value={id} />
+                      <div className="col-span-2"><Selector etiqueta="Asignar a" nombre="usuario_id" opciones={opcionesMiembros} /></div>
+                      <Selector etiqueta="Como" nombre="rol" opciones={{ colaborador: "Colaborador", responsable: "Co-responsable", pasante: "Pasante" }} />
+                      <div className="col-span-3"><Boton type="submit" variante="secundario">Asignar</Boton></div>
+                    </form>
+                  )}
+                </>
+              );
+            })()}
           </Tarjeta>
 
           <Notas

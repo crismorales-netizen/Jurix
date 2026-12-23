@@ -44,7 +44,9 @@ async function BarraLateral() {
         <nav className="flex flex-col gap-1 text-sm">
           <Link href="/expedientes" className="rounded px-2 py-1.5 hover:bg-slate-100">Expedientes</Link>
           <Link href="/clientes" className="rounded px-2 py-1.5 hover:bg-slate-100">Clientes</Link>
-          <Link href="/equipo" className="rounded px-2 py-1.5 hover:bg-slate-100">Equipo</Link>
+          <Link href="/avances" className="rounded px-2 py-1.5 hover:bg-slate-100">Avances</Link>
+          <Link href="/equipo" className="rounded px-2 py-1.5 hover:bg-slate-100">Abogados y equipo</Link>
+          <Link href="/bufete" className="rounded px-2 py-1.5 hover:bg-slate-100">Perfil del bufete</Link>
         </nav>
         <div className="mt-auto border-t border-slate-200 pt-4 text-xs text-slate-500">
           <div className="truncate">{email}</div>

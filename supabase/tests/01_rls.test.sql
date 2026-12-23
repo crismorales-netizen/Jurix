@@ -57,6 +57,9 @@ select prueba.afirmar(
   (select rol = 'administrador' from public.membresias where estudio_id = :'estudio_a'),
   'quien crea el estudio queda como administrador');
 
+-- Estas pruebas usan el modo "todos"; el modo "asignados" se prueba en 04.
+update public.estudios set visibilidad_expedientes = 'todos' where id = :'estudio_a';
+
 select public.agregar_miembro(:'estudio_a', 'caro@a.bo', 'asistente');
 select public.agregar_miembro(:'estudio_a', 'dani@a.bo', 'abogado');
 select public.agregar_miembro(:'estudio_a', 'eva@a.bo', 'contador');

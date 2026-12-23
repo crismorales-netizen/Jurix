@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Kardex, type DocumentoKardex } from "@/components/kardex";
 import { Notas, type Nota } from "@/components/notas";
 import { Aviso, Dato, EnlaceBoton, Insignia, Tarjeta, Titulo } from "@/components/ui";
 import { ESTADOS_CLIENTE, ESTADOS_EXPEDIENTE, MATERIAS, TIPOS_SOCIETARIOS, etiqueta, fecha } from "@/lib/catalogos";
@@ -23,7 +24,7 @@ export default async function DetalleCliente({ params, searchParams }: PageProps
   if (!cliente) notFound();
   const p = cliente.personas;
 
-  const [{ data: expedientes }, { data: notas }] = await Promise.all([
+  const [{ data: expedientes }, { data: notas }, { data: docs }] = await Promise.all([
     supabase
       .from("expedientes")
       .select("id, codigo_interno, titulo, materia, estado, nurej")
@@ -36,7 +37,22 @@ export default async function DetalleCliente({ params, searchParams }: PageProps
       .eq("cliente_id", id)
       .is("eliminado_en", null)
       .order("creado_en", { ascending: false }),
+    supabase
+      .from("cliente_documentos")
+      .select("id, tipo, titulo, mime, tamano_bytes, vence_en, creado_en, storage_path")
+      .eq("cliente_id", id)
+      .is("eliminado_en", null)
+      .order("creado_en", { ascending: false }),
   ]);
+
+  // URLs firmadas de 10 minutos: el bucket es privado.
+  const rutas = [...(p.foto_path ? [p.foto_path as string] : []), ...(docs ?? []).map((d) => d.storage_path as string)];
+  const firmadas = new Map<string, string>();
+  if (rutas.length) {
+    const { data: urls } = await supabase.storage.from("kardex").createSignedUrls(rutas, 600);
+    (urls ?? []).forEach((u) => u.path && u.signedUrl && firmadas.set(u.path, u.signedUrl));
+  }
+  const documentos: DocumentoKardex[] = (docs ?? []).map((d) => ({ ...d, url: firmadas.get(d.storage_path) ?? null }));
 
   const telefonos = (p.telefonos as Telefono[]).map((t) => t.numero).join(", ");
   const direcciones = (p.direcciones as Direccion[]).map((d) => d.texto).join("; ");
@@ -53,6 +69,15 @@ export default async function DetalleCliente({ params, searchParams }: PageProps
       <Aviso error={error} />
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
+          <Kardex
+            clienteId={id}
+            esNatural={p.tipo === "natural"}
+            fotoUrl={p.foto_path ? firmadas.get(p.foto_path) ?? null : null}
+            documentoIdentidad={documento}
+            documentoVenceEn={p.documento_vence_en}
+            documentos={documentos}
+            puedeEditar={puedeEditar}
+          />
           <Tarjeta titulo="Datos">
             <dl className="grid grid-cols-2 gap-4">
               {p.tipo === "natural" ? (
